@@ -1,0 +1,14 @@
+[
+ {"js": "fetch('file:///{{ROOT}}/tests/pen_layers.sb3').then(r => r.arrayBuffer()).then(b => __pbvm.loadProject(b)).then(() => 'loaded', e => String(e))", "print": "load", "wait": 2500},
+ {"js": "(() => { const pen = __pbvm.runtime.ext_pen; const info = pen.getInfo(); return info.blocks.filter(b => b.opcode && /Layer/.test(b.opcode)).map(b => b.text); })()", "print": "new pen blocks"},
+ {"js": "__pbvm.greenFlag(); 'go'", "wait": 1000},
+ {"js": "(() => { const v = __pbvm.runtime.getTargetForStage().variables; return Object.values(v).map(x => x.name + '=' + x.value).join(' '); })()", "print": "phase 1 vars"},
+ {"shot": "pre_p1"}, {"shot": "p1"},
+ {"wait": 1500, "shot": "pre_p2"}, {"shot": "p2"},
+ {"wait": 1500, "shot": "pre_p3"}, {"shot": "p3"},
+ {"wait": 1500, "shot": "pre_p4"}, {"shot": "p4"},
+ {"wait": 1500, "shot": "pre_p5"}, {"shot": "p5"},
+ {"wait": 1500, "shot": "pre_p6"}, {"shot": "p6"},
+ {"js": "(() => { const v = __pbvm.runtime.getTargetForStage().variables; return Object.values(v).map(x => x.name + '=' + x.value).join(' '); })()", "print": "end vars"},
+ {"js": "(() => { const r = __pbvm.renderer; const pen = __pbvm.runtime.ext_pen; return {top: pen._pbTopLayer, order: r._drawList.map(id => { const t = __pbvm.runtime.targets.find(t => t.drawableID === id); return t ? t.getName() : (pen._pbTopLayer && id === pen._pbTopLayer.drawable ? 'TOPPEN' : (id === pen._penDrawableId ? 'pen' : '#' + id)); }) }; })()", "print": "draw order"}
+]

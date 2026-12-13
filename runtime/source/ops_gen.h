@@ -226,6 +226,10 @@ enum Hat {
 	X(pen_changePenShadeBy, 0, 1) \
 	X(pen_setPenHueToNumber, 0, 1) \
 	X(pen_changePenHueBy, 0, 1) \
+	X(pen_drawOnLayer, 0, 1) \
+	X(pen_clearLayer, 0, 1) \
+	X(pen_topLayerFrontBack, 0, 1) \
+	X(pen_topLayerForwardBackward, 0, 2) \
 	X(music_playDrumForBeats, 0, 2) \
 	X(music_restForBeats, 0, 1) \
 	X(music_playNoteForBeats, 0, 2) \

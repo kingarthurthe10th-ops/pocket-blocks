@@ -14,14 +14,18 @@ static CFNT_s *s_font;
 static bool s_monDirty = true;
 static bool s_backlight[2] = { true, true };
 
-// ---- pen layers: non-classic: [0] top 400x240 in 512x256, [1] bottom 320x240 in 512x256; classic: [0] 480x360 in 512x512
-static C3D_Tex s_penTex[2];
-static C3D_RenderTarget *s_penTgt[2];
+// ---- pen layers, [layer][screen]. Layer 0 is the normal pen (behind every sprite); layer 1 is the top pen layer,
+// which sits among the sprites at g_topPenAt and is made the first time something uses it.
+// Screens: non-classic [0] top 400x240 in 512x256, [1] bottom 320x240 in 512x256; classic [0] 480x360 in 512x512
+static C3D_Tex s_penTex[2][2];
+static C3D_RenderTarget *s_penTgt[2][2];
+static bool s_penMade[2], s_penFailed[2];
 static int s_npen;
-static bool s_penClearPending = true;
+static bool s_penClearPending[2] = { true, true };
 
 typedef struct {
 	uint8_t kind;           // 0 line, 1 stamp, 2 clear
+	uint8_t layer;          // line/stamp: 0 normal, 1 top; clear: bit mask (1 normal, 2 top)
 	float x0, y0, x1, y1, w;
 	uint32_t color;         // C2D colour (ABGR)
 	// stamp snapshot
@@ -43,6 +47,24 @@ typedef struct FxCache {
 
 #define CLASSIC (P.flags & PF_CLASSIC)
 
+static bool pen_make_layer(int L) {
+	if (s_penMade[L] || s_penFailed[L]) return s_penMade[L];
+	for (int i = 0; i < s_npen; i++) {
+		int h = CLASSIC ? 512 : 256;
+		if (!C3D_TexInitVRAM(&s_penTex[L][i], 512, h, GPU_RGBA8)) {
+			// no video memory left: the top layer's drawing goes on the normal pen layer instead
+			for (int k = 0; k < i; k++) { C3D_RenderTargetDelete(s_penTgt[L][k]); C3D_TexDelete(&s_penTex[L][k]); }
+			s_penFailed[L] = true;
+			return false;
+		}
+		C3D_TexSetFilter(&s_penTex[L][i], GPU_LINEAR, GPU_LINEAR);
+		s_penTgt[L][i] = C3D_RenderTargetCreateFromTex(&s_penTex[L][i], GPU_TEXFACE_2D, 0, -1);
+	}
+	s_penMade[L] = true;
+	s_penClearPending[L] = true;
+	return true;
+}
+
 void render_init(void) {
 	gfxInitDefault();
 	gfxSet3D(true);
@@ -55,12 +77,7 @@ void render_init(void) {
 	s_tb = C2D_TextBufNew(8192);
 	s_font = fontGetSystemFont();
 	s_npen = CLASSIC ? 1 : 2;
-	for (int i = 0; i < s_npen; i++) {
-		int h = CLASSIC ? 512 : 256;
-		C3D_TexInitVRAM(&s_penTex[i], 512, h, GPU_RGBA8);
-		C3D_TexSetFilter(&s_penTex[i], GPU_LINEAR, GPU_LINEAR);
-		s_penTgt[i] = C3D_RenderTargetCreateFromTex(&s_penTex[i], GPU_TEXFACE_2D, 0, -1);
-	}
+	pen_make_layer(0);
 }
 
 void render_exit(void) {
@@ -450,45 +467,87 @@ static u32 pen_color(Target *t) {
 }
 void pen_line(Target *t, double x0, double y0, double x1, double y1) {
 	PenOp *o = pen_push();
-	o->kind = 0; o->x0 = x0; o->y0 = y0; o->x1 = x1; o->y1 = y1; o->w = (float)t->penSize; o->color = pen_color(t);
+	o->kind = 0; o->layer = t->penTop; o->x0 = x0; o->y0 = y0; o->x1 = x1; o->y1 = y1; o->w = (float)t->penSize; o->color = pen_color(t);
+	if (t->penTop) vm_toppen_make();
 	g_redraw = true;
 }
 void pen_stamp(Target *t) {
 	PenOp *o = pen_push();
-	o->kind = 1; o->snap = *t; o->snap.fxCache = NULL;
+	o->kind = 1; o->layer = t->penTop; o->snap = *t; o->snap.fxCache = NULL;
 	// effects that need a CPU texture are baked at flush time from the snapshot's values
+	if (t->penTop) vm_toppen_make();
 	g_redraw = true;
 }
-void pen_clear(void) { s_npenq = 0; PenOp *o = pen_push(); o->kind = 2; g_redraw = true; }
+// mask: 1 normal layer, 2 top layer, 3 both (erase all)
+void pen_clear_layers(int mask) {
+	// queued drawing on a layer being cleared will never show: drop it, so a layer's clear always comes before
+	// that layer's remaining ops
+	int n = 0;
+	for (int k = 0; k < s_npenq; k++) {
+		PenOp *o = &s_penq[k];
+		bool drop = o->kind == 2 ? (o->layer & ~mask) == 0 : ((mask >> o->layer) & 1);
+		if (!drop) s_penq[n++] = *o;
+	}
+	s_npenq = n;
+	PenOp *o = pen_push(); o->kind = 2; o->layer = (uint8_t)mask;
+	g_redraw = true;
+}
+void pen_clear(void) { pen_clear_layers(3); }
 
 static void pen_flush(void) {
-	if (!s_npenq && !s_penClearPending) return;
-	int limit = 6000, done = 0;
-	for (int li = 0; li < s_npen; li++) {
-		if (s_penClearPending) C3D_RenderTargetClear(s_penTgt[li], C3D_CLEAR_ALL, 0, 0);
+	if (!s_npenq && !s_penClearPending[0] && !s_penClearPending[1]) return;
+	if (g_topPenAt >= 0) pen_make_layer(1);
+	for (int L = 0; L < 2; L++) {
+		if (!s_penMade[L] || !s_penClearPending[L]) continue;
+		for (int li = 0; li < s_npen; li++) C3D_RenderTargetClear(s_penTgt[L][li], C3D_CLEAR_ALL, 0, 0);
+		s_penClearPending[L] = false;
 	}
-	s_penClearPending = false;
-	int i = 0;
+	// how many ops fit in this frame's budget
+	int limit = 6000, done = 0, i = 0;
 	for (; i < s_npenq && done < limit; i++) {
 		PenOp *o = &s_penq[i];
-		if (o->kind == 2) { for (int li = 0; li < s_npen; li++) C3D_RenderTargetClear(s_penTgt[li], C3D_CLEAR_ALL, 0, 0); continue; }
+		// a stamp binds its own texture (more GPU commands), so it counts for more
+		done += o->kind == 2 ? 0 : o->kind == 1 ? 20 : o->w > 1.5f ? 3 : 1;
+	}
+	for (int L = 0; L < 2; L++) {
+		if (!s_penMade[L]) continue;
+		// the top layer's drawing lands on the normal layer when there was no memory for it
+		bool clr = false, any = false;
+		for (int k = 0; k < i; k++) {
+			PenOp *o = &s_penq[k];
+			int ol = s_penMade[o->layer] ? o->layer : 0;
+			if (o->kind == 2) { if ((o->layer >> L) & 1) clr = true; }
+			else if (ol == L) any = true;
+		}
+		if (clr) for (int li = 0; li < s_npen; li++) C3D_RenderTargetClear(s_penTgt[L][li], C3D_CLEAR_ALL, 0, 0);
+		if (!any) continue;
+		// one scene per layer and screen: switching render targets for every op (as before) overflowed the GPU
+		// command buffer when thousands of lines came in one frame, and the player panicked
 		for (int li = 0; li < s_npen; li++) {
-			C2D_SceneBegin(s_penTgt[li]);
+			C2D_SceneBegin(s_penTgt[L][li]);
 			// pen layer px = ox + x, py = oy - y (stage scale 1)
 			float ox, oy;
 			if (CLASSIC) { ox = 240; oy = 180; } else { ox = li ? 160 : 200; oy = li ? 0 : 240; }
-			if (o->kind == 0) {
-				float ax = ox + o->x0, ay = oy - o->y0, bx = ox + o->x1, by = oy - o->y1, w = o->w;
-				if (fabsf(ax - bx) < 0.01f && fabsf(ay - by) < 0.01f) {
-					C2D_DrawCircleSolid(ax, ay, 0.5f, fmaxf(w / 2, 0.5f), o->color);
-				} else {
-					C2D_DrawLine(ax, ay, o->color, bx, by, o->color, fmaxf(w, 1), 0.5f);
-					if (w > 1.5f) { C2D_DrawCircleSolid(ax, ay, 0.5f, w / 2, o->color); C2D_DrawCircleSolid(bx, by, 0.5f, w / 2, o->color); }
+			for (int k = 0; k < i; k++) {
+				PenOp *o = &s_penq[k];
+				if (o->kind == 2 || (s_penMade[o->layer] ? o->layer : 0) != L) continue;
+				if (o->kind == 0 && !CLASSIC) {
+					// skip lines that don't reach this screen
+					float r = o->w / 2 + 2, lo = fminf(o->y0, o->y1) - r, hi = fmaxf(o->y0, o->y1) + r;
+					if (li == 0 ? hi < 0 : lo > 0) continue;
 				}
-				done += w > 1.5f ? 3 : 1;
-			} else {
-				draw_target(&o->snap, ox, oy, 1, 0);
-				done += 2;
+				if (o->kind == 0) {
+					// + 0.5: a stage point sits in the middle of its pixel, so 1-pixel lines on the screen edges still show
+					float ax = ox + o->x0 + 0.5f, ay = oy - o->y0 + 0.5f, bx = ox + o->x1 + 0.5f, by = oy - o->y1 + 0.5f, w = o->w;
+					if (fabsf(ax - bx) < 0.01f && fabsf(ay - by) < 0.01f) {
+						C2D_DrawCircleSolid(ax, ay, 0.5f, fmaxf(w / 2, 0.5f), o->color);
+					} else {
+						C2D_DrawLine(ax, ay, o->color, bx, by, o->color, fmaxf(w, 1), 0.5f);
+						if (w > 1.5f) { C2D_DrawCircleSolid(ax, ay, 0.5f, w / 2, o->color); C2D_DrawCircleSolid(bx, by, 0.5f, w / 2, o->color); }
+					}
+				} else {
+					draw_target(&o->snap, ox, oy, 1, 0);
+				}
 			}
 		}
 	}
@@ -498,26 +557,27 @@ static void pen_flush(void) {
 	s_npenq -= i;
 }
 
-uint32_t pen_pixel(double x, double y) {
+uint32_t pen_pixel(int layer, double x, double y) {
+	if (!s_penMade[layer]) return 0;
 	int li, px, py;
 	if (CLASSIC) { li = 0; px = (int)floor(240 + x); py = (int)floor(180 - y); if (px < 0 || py < 0 || px >= 480 || py >= 360) return 0; }
 	else if (y >= 0) { li = 0; px = (int)floor(200 + x); py = (int)floor(240 - y); if (px < 0 || py < 0 || px >= 400 || py >= 240) return 0; }
 	else { li = 1; px = (int)floor(160 + x); py = (int)floor(-y); if (px < 0 || py < 0 || px >= 320 || py >= 240) return 0; }
-	C3D_Tex *t = &s_penTex[li];
-	// render-to-texture rows run bottom-up
-	int ty = t->height - 1 - py;
-	return tex_get_pixel(t, px, ty);
+	// rendered rows sit in the texture top-down (measured: reading height-1-py, as before, missed every pen
+	// line by the texture's spare rows and never found pen on the touch screen)
+	return tex_get_pixel(&s_penTex[layer][li], px, py);
 }
 
-static void draw_pen_layer(int screen, float shift) {
+static void draw_pen_layer(int layer, int screen, float shift) {
+	if (!s_penMade[layer]) return;
 	if (CLASSIC) {
 		static Tex3DS_SubTexture sub = { 480, 360, 0, 1, 480.0f / 512, 1 - 360.0f / 512 };
-		C2D_Image img = { &s_penTex[0], &sub };
+		C2D_Image img = { &s_penTex[layer][0], &sub };
 		C2D_DrawImageAt(img, (screen ? 0 : 40) + shift, 0, 0.5f, NULL, 2.0f / 3, 2.0f / 3);
 	} else {
 		static Tex3DS_SubTexture sub0 = { 400, 240, 0, 1, 400.0f / 512, 1 - 240.0f / 256 };
 		static Tex3DS_SubTexture sub1 = { 320, 240, 0, 1, 320.0f / 512, 1 - 240.0f / 256 };
-		C2D_Image img = { &s_penTex[screen], screen ? &sub1 : &sub0 };
+		C2D_Image img = { &s_penTex[layer][screen], screen ? &sub1 : &sub0 };
 		C2D_DrawImageAt(img, shift, 0, 0.5f, NULL, 1, 1);
 	}
 }
@@ -549,8 +609,11 @@ static void draw_screen(int screen, float shift3d) {
 		float k = fminf(sw / s_camSub.width, 240.0f / s_camSub.height);
 		C2D_DrawImageAt(s_camImg, (sw - s_camSub.width * k) / 2 + ss, (240 - s_camSub.height * k) / 2, 0.5f, NULL, k, k);
 	}
-	draw_pen_layer(screen, ss);
-	for (int i = 0; i < g_ntargets; i++) {
+	draw_pen_layer(0, screen, ss);
+	for (int i = 0; i <= g_ntargets; i++) {
+		// the top pen layer sits among the sprites (at the screen's depth)
+		if (i == g_topPenAt) draw_pen_layer(1, screen, 0);
+		if (i == g_ntargets) break;
 		Target *t = g_targets[i];
 		if (!t->visible || !t->alive) continue;
 		Rect b;

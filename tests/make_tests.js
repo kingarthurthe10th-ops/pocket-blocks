@@ -30,7 +30,9 @@ function S (B) {
 	api.menu = (opcode, field, value) => { const k = add(opcode, {}, { [field]: [value, null] }, { shadow: true }); return [1, k]; };
 	api.add = add;
 	api.chain = (...ks) => { for (let i = 0; i < ks.length - 1; i++) { B[ks[i]].next = ks[i + 1]; B[ks[i + 1]].parent = ks[i]; } return ks[0]; };
-	api.script = (hat, ...ks) => { B[hat].topLevel = true; B[hat].x = 0; B[hat].y = 0; api.chain(hat, ...ks); return hat; };
+	// each new script goes to the right of the last one, so they don't pile up in the editor
+	let nScripts = 0;
+	api.script = (hat, ...ks) => { B[hat].topLevel = true; B[hat].x = 450 * nScripts++; B[hat].y = 0; api.chain(hat, ...ks); return hat; };
 	return api;
 }
 
@@ -100,6 +102,157 @@ async function basic () {
 	await writeSb3(path.join(__dirname, 'basic.sb3'), project, [bg, ball, box]);
 }
 
+
+// Pen on the top screen (and across both): edge lines, thick/see-through lines, dots, stamps, erase all,
+// a 2400-segment spiral drawn in one frame (custom block without screen refresh). classic = 480x360 version.
+async function pentest (classicMode = false) {
+	nextId = 0;
+	const W = classicMode ? 240 : 200, TOP = classicMode ? 180 : 240, BOT = classicMode ? -180 : -240;
+	const bg = classicMode
+		? svgAsset('<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360" viewBox="0 0 480 360"><rect width="480" height="360" fill="#fffbe8"/></svg>')
+		: svgAsset('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="480" viewBox="0 0 400 480"><rect width="400" height="240" fill="#fffbe8"/><rect y="240" width="400" height="240" fill="#eef8ff"/></svg>');
+	const star = svgAsset('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40"><path d="M20 2 L25 15 L39 15 L28 24 L32 38 L20 30 L8 38 L12 24 L1 15 L15 15 Z" fill="#fc0" stroke="#a60" stroke-width="2"/></svg>');
+	const settings = { title: classicMode ? 'PB Test Pen Classic' : 'PB Test Pen', author: 'Pocket Blocks tests' };
+	const stage = { isStage: true, name: 'Stage', variables: {}, lists: {}, broadcasts: {},
+		blocks: {}, comments: classicMode ? { c2: { blockId: null, x: 0, y: 0, width: 300, height: 200, minimized: false, text: 'Pocket Blocks 3DS settings\n' + JSON.stringify(settings) } } : dualConfig(settings),
+		currentCostume: 0, costumes: [costume('bg', bg, classicMode ? 240 : 200, classicMode ? 180 : 240)], sounds: [], volume: 100, layerOrder: 0, tempo: 60 };
+	const penS = sprite('Pen', [costume('star', star, 20, 20)], { x: 0, y: 0, layerOrder: 1, visible: false });
+	const b = S(penS.blocks);
+	const go = (x, y) => b.add('motion_gotoxy', { X: b.num(x), Y: b.num(y) });
+	const size = n => b.add('pen_setPenSizeTo', { SIZE: b.num(n) });
+	const param = (p, v) => b.add('pen_setPenColorParamTo', { COLOR_PARAM: b.menu('pen_menu_colorParam', 'colorParam', p), VALUE: b.num(v) });
+	const line = (x0, y0, x1, y1) => [go(x0, y0), b.add('pen_penDown'), go(x1, y1), b.add('pen_penUp')];
+	// custom block "spiral", run without screen refresh: 2400 short segments in one frame
+	const proto = b.add('procedures_prototype', {}, {}, { shadow: true, mutation: { tagName: 'mutation', children: [], proccode: 'spiral', argumentids: '[]', argumentnames: '[]', argumentdefaults: '[]', warp: 'true' } });
+	const def = b.add('procedures_definition', { custom_block: [1, proto] });
+	b.script(def, size(1), param('color', 60), go(W * 0.55, TOP * 0.5), b.add('pen_penDown'),
+		b.add('control_repeat', { TIMES: b.num(2400), SUBSTACK: b.sub(b.chain(
+			b.add('motion_movesteps', { STEPS: b.num(0.35) }),
+			b.add('motion_turnright', { DEGREES: b.num(3) }),
+			b.add('pen_changePenColorParamBy', { COLOR_PARAM: b.menu('pen_menu_colorParam', 'colorParam', 'color'), VALUE: b.num(0.04) }))) }),
+		b.add('pen_penUp'));
+	b.script(b.add('event_whenflagclicked'),
+		b.add('pen_clear'), b.add('pen_penUp'), b.add('motion_pointindirection', { DIRECTION: b.num(90) }),
+		// a line that must be erased
+		size(6), param('color', 0), ...line(-W + 20, TOP - 60, W - 20, TOP - 120),
+		b.add('control_wait', { DURATION: b.num(0.3) }), b.add('pen_clear'),
+		// thin lines along every edge of the top screen
+		size(1), param('color', 0), param('saturation', 100), param('brightness', 100), param('transparency', 0),
+		...line(-W, TOP - 1, W - 1, TOP - 1), ...line(W - 1, TOP - 1, W - 1, classicMode ? BOT : 1),
+		...line(W - 1, classicMode ? BOT + 1 : 1, -W, classicMode ? BOT + 1 : 1), ...line(-W, classicMode ? BOT : 1, -W, TOP - 1),
+		// thick green and see-through blue lines that cross
+		size(12), param('color', 33), ...line(-W + 30, TOP - 30, -20, TOP * 0.25 + 20),
+		size(20), param('color', 66), param('transparency', 50), ...line(-W + 30, TOP * 0.25 + 20, -20, TOP - 30),
+		param('transparency', 0),
+		// dots: pen down + up without moving
+		size(25), param('color', 85), go(W - 60, TOP - 40), b.add('pen_penDown'), b.add('pen_penUp'),
+		size(2), go(W - 100, TOP - 40), b.add('pen_penDown'), b.add('pen_penUp'),
+		// stamps
+		go(-W + 50, TOP * 0.2), b.add('pen_stamp'),
+		b.add('motion_turnright', { DEGREES: b.num(45) }), b.add('looks_setsizeto', { SIZE: b.num(200) }), go(-W + 110, TOP * 0.2), b.add('pen_stamp'),
+		b.add('looks_setsizeto', { SIZE: b.num(100) }), b.add('motion_pointindirection', { DIRECTION: b.num(90) }),
+		// a line from the top screen down to the bottom screen
+		size(4), param('color', 0), ...line(-60, TOP - 20, 60, BOT + 20),
+		// stamp on the bottom screen
+		go(classicMode ? 150 : 100, BOT + 60), b.add('pen_stamp'),
+		b.add('procedures_call', {}, {}, { mutation: { tagName: 'mutation', children: [], proccode: 'spiral', argumentids: '[]', warp: 'true' } }));
+	const project = { targets: [stage, penS], monitors: [], extensions: ['pen'], meta: { semver: '3.0.0', vm: '0.2.0', agent: 'pb-tests' } };
+	await writeSb3(path.join(__dirname, classicMode ? 'pen_classic.sb3' : 'pen.sb3'), project, [bg, star]);
+}
+
+// The top pen layer: a red line and a stamp on the top layer, a green line on the normal layer (always behind the
+// boxes). Phases 1.5 s apart move the top layer: 1 front, 2 backward 1 (over A, under B), 3 back, 4 forward 1,
+// 5 box B goes to back (top layer over both again), 6 erase top layer. A clone draws on the top layer too.
+async function penlayers () {
+	nextId = 0;
+	const bg = svgAsset('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="480" viewBox="0 0 400 480"><rect width="400" height="240" fill="#fffbe8"/><rect y="240" width="400" height="240" fill="#eef8ff"/></svg>');
+	const sq = fill => svgAsset(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><rect x="2" y="2" width="96" height="96" rx="10" fill="${fill}" stroke="#000" stroke-width="4"/></svg>`);
+	const sqA = sq('#4a7cff'), sqB = sq('#ff9a2e');
+	const star = svgAsset('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40"><path d="M20 2 L25 15 L39 15 L28 24 L32 38 L20 30 L8 38 L12 24 L1 15 L15 15 Z" fill="#c3f" stroke="#606" stroke-width="2"/></svg>');
+	const dot = svgAsset('<svg xmlns="http://www.w3.org/2000/svg" width="6" height="6" viewBox="0 0 6 6"><rect width="6" height="6" fill="#000"/></svg>');
+	const stage = { isStage: true, name: 'Stage', variables: { v1: ['phase', 0], v2: ['probe', ''] }, lists: {}, broadcasts: {},
+		blocks: {}, comments: dualConfig({ title: 'PB Test Pen Layers', author: 'Pocket Blocks tests' }), currentCostume: 0,
+		costumes: [costume('bg', bg, 200, 240)], sounds: [], volume: 100, layerOrder: 0, tempo: 60 };
+	const boxA = sprite('A', [costume('a', sqA, 50, 50)], { x: -70, y: 120, layerOrder: 1 });
+	const boxB = sprite('B', [costume('b', sqB, 50, 50)], { x: 70, y: 120, layerOrder: 2 });
+	const probe = sprite('Probe', [costume('dot', dot, 3, 3)], { x: -170, y: 120, layerOrder: 3 });
+	const painter = sprite('Painter', [costume('star', star, 20, 20)], { x: 0, y: 0, layerOrder: 4, visible: false });
+	const b = S(painter.blocks);
+	const go = (x, y) => b.add('motion_gotoxy', { X: b.num(x), Y: b.num(y) });
+	const param = (p, v) => b.add('pen_setPenColorParamTo', { COLOR_PARAM: b.menu('pen_menu_colorParam', 'colorParam', p), VALUE: b.num(v) });
+	const layer = l => b.add('pen_drawOnLayer', {}, { LAYER: [l, null] });
+	const setPhase = n => b.add('data_setvariableto', { VALUE: b.txt(n) }, { VARIABLE: ['phase', 'v1'] });
+	const wait = () => b.add('control_wait', { DURATION: b.num(1.5) });
+	b.script(b.add('event_whenflagclicked'),
+		b.add('pen_clear'), b.add('pen_penUp'), setPhase(1),
+		layer('top'), b.add('pen_setPenSizeTo', { SIZE: b.num(24) }), param('color', 0), param('transparency', 0),
+		go(-190, 120), b.add('pen_penDown'), go(190, 120), b.add('pen_penUp'),
+		go(0, 175), b.add('pen_stamp'),
+		// made while drawing on the top layer: the clone inherits it
+		b.add('control_create_clone_of', { CLONE_OPTION: b.menu('control_create_clone_of_menu', 'CLONE_OPTION', '_myself_') }),
+		layer('normal'), param('color', 33), go(-190, 85), b.add('pen_penDown'), go(190, 85), b.add('pen_penUp'),
+		wait(), setPhase(2), b.add('pen_topLayerForwardBackward', { NUM: b.num(1) }, { FORWARD_BACKWARD: ['backward', null] }),
+		wait(), setPhase(3), b.add('pen_topLayerFrontBack', {}, { FRONT_BACK: ['back', null] }),
+		wait(), setPhase(4), b.add('pen_topLayerForwardBackward', { NUM: b.num(1) }, { FORWARD_BACKWARD: ['forward', null] }),
+		wait(), setPhase(5), b.add('event_broadcast', { BROADCAST_INPUT: [1, [11, 'B back', 'm1']] }),
+		wait(), setPhase(6), b.add('pen_clearLayer', {}, { LAYER: ['top', null] }));
+	stage.broadcasts.m1 = 'B back';
+	b.script(b.add('control_start_as_clone'),
+		param('color', 70), b.add('pen_setPenSizeTo', { SIZE: b.num(10) }),
+		go(-190, 150), b.add('pen_penDown'), go(190, 150), b.add('pen_penUp'));
+	const bb = S(boxB.blocks);
+	bb.script(bb.add('event_whenbroadcastreceived', {}, { BROADCAST_OPTION: ['B back', 'm1'] }),
+		bb.add('looks_gotofrontback', {}, { FRONT_BACK: ['back', null] }));
+	const pb = S(probe.blocks);
+	pb.script(pb.add('event_whenflagclicked'), pb.add('control_wait', { DURATION: pb.num(0.5) }),
+		pb.add('data_setvariableto', { VALUE: [2, pb.add('sensing_touchingcolor', { COLOR: [1, [9, '#ff0000']] })] }, { VARIABLE: ['probe', 'v2'] }));
+	const project = { targets: [stage, boxA, boxB, probe, painter], monitors: [
+		{ id: 'v1', mode: 'default', opcode: 'data_variable', params: { VARIABLE: 'phase' }, spriteName: null, value: 0, width: 0, height: 0, x: 5, y: 250, visible: true },
+		{ id: 'v2', mode: 'default', opcode: 'data_variable', params: { VARIABLE: 'probe' }, spriteName: null, value: '', width: 0, height: 0, x: 5, y: 280, visible: true },
+	], extensions: ['pen'], meta: { semver: '3.0.0', vm: '0.2.0', agent: 'pb-tests' } };
+	await writeSb3(path.join(__dirname, 'pen_layers.sb3'), project, [bg, sqA, sqB, star, dot]);
+}
+
+// "touching color" against pen drawings (on the top pen layer): a probe scans across a horizontal line, a vertical
+// line and a line on the touch screen; the y and x positions where it touches red are saved to SD (run_tests.sh pentouch).
+async function pentouch () {
+	nextId = 0;
+	const bg = svgAsset('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="480" viewBox="0 0 400 480"><rect width="400" height="480" fill="#ffffff"/></svg>');
+	const dot = svgAsset('<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2" viewBox="0 0 2 2"><rect width="2" height="2" fill="#000"/></svg>');
+	const stage = { isStage: true, name: 'Stage', variables: { v1: ['ys', ''], v2: ['xs', ''] }, lists: {}, broadcasts: {},
+		blocks: {}, comments: dualConfig({ title: 'PB Test Pen Touch', author: 'Pocket Blocks tests' }), currentCostume: 0,
+		costumes: [costume('bg', bg, 200, 240)], sounds: [], volume: 100, layerOrder: 0, tempo: 60 };
+	const pr = sprite('Probe', [costume('dot', dot, 1, 1)], { x: 0, y: 0, layerOrder: 1 });
+	const b = S(pr.blocks);
+	const go = (x, y) => b.add('motion_gotoxy', { X: b.num(x), Y: b.num(y) });
+	const param = (p, v) => b.add('pen_setPenColorParamTo', { COLOR_PARAM: b.menu('pen_menu_colorParam', 'colorParam', p), VALUE: b.num(v) });
+	const touch = () => b.add('sensing_touchingcolor', { COLOR: [1, [9, '#ff0000']] });
+	const join = (a, c) => b.add('operator_join', { STRING1: a, STRING2: c });
+	const rv = (n, id) => [3, [12, n, id], [10, '']];
+	b.script(b.add('event_whenflagclicked'),
+		b.add('pen_clear'), b.add('pen_drawOnLayer', {}, { LAYER: ['top', null] }),
+		b.add('pen_setPenSizeTo', { SIZE: b.num(4) }), param('color', 0),
+		go(-150, 120), b.add('pen_penDown'), go(-50, 120), b.add('pen_penUp'),
+		go(60, 60), b.add('pen_penDown'), go(60, 200), b.add('pen_penUp'),
+		go(100, -60), b.add('pen_penDown'), go(150, -60), b.add('pen_penUp'),
+		b.add('control_wait', { DURATION: b.num(0.5) }),
+		b.add('data_setvariableto', { VALUE: b.txt('') }, { VARIABLE: ['ys', 'v1'] }),
+		go(-100, 100),
+		b.add('control_repeat', { TIMES: b.num(41), SUBSTACK: b.sub(b.chain(
+			b.add('control_if', { CONDITION: b.bool(touch()), SUBSTACK: b.sub(b.add('data_setvariableto', { VALUE: [3, join(rv('ys', 'v1'), [3, join(b.txt(' '), [3, b.add('motion_yposition'), [10, '']]), [10, '']]), [10, '']] }, { VARIABLE: ['ys', 'v1'] })) }),
+			b.add('motion_changeyby', { DY: b.num(1) }))) }),
+		go(40, 120),
+		b.add('control_repeat', { TIMES: b.num(41), SUBSTACK: b.sub(b.chain(
+			b.add('control_if', { CONDITION: b.bool(touch()), SUBSTACK: b.sub(b.add('data_setvariableto', { VALUE: [3, join(rv('xs', 'v2'), [3, join(b.txt(' '), [3, b.add('motion_xposition'), [10, '']]), [10, '']]), [10, '']] }, { VARIABLE: ['xs', 'v2'] })) }),
+			b.add('motion_changexby', { DX: b.num(1) }))) }),
+		go(125, -80),
+		b.add('control_repeat', { TIMES: b.num(41), SUBSTACK: b.sub(b.chain(
+			b.add('control_if', { CONDITION: b.bool(touch()), SUBSTACK: b.sub(b.add('data_setvariableto', { VALUE: [3, join(rv('ys', 'v1'), [3, join(b.txt(' b'), [3, b.add('motion_yposition'), [10, '']]), [10, '']]), [10, '']] }, { VARIABLE: ['ys', 'v1'] })) }),
+			b.add('motion_changeyby', { DY: b.num(1) }))) }),
+		b.add('n3ds_saveData', { VALUE: [3, join(rv('ys', 'v1'), [3, join(b.txt(' | x'), rv('xs', 'v2')), [10, '']]), [10, '']], KEY: b.txt('result') }));
+	const project = { targets: [stage, pr], monitors: [], extensions: ['pen', 'n3ds'], meta: { semver: '3.0.0', vm: '0.2.0', agent: 'pb-tests' } };
+	await writeSb3(path.join(__dirname, 'pen_touch.sb3'), project, [bg, dot]);
+}
 
 // Logic checks: each check adds "name=value" to list "out"; at the end the list is saved to SD as key "result".
 async function logic () {
@@ -457,4 +610,4 @@ async function v3ds () {
 	await writeSb3(path.join(__dirname, 'v3ds.sb3'), project, [bg, star, hole, tree, btn]);
 }
 
-basic().then(classic).then(v3ds).then(logic).then(() => nettest()).then(() => nettest('wifi', 'nettest_wifi.sb3')).catch(e => { console.error(e); process.exit(1); });
+basic().then(classic).then(v3ds).then(() => pentest()).then(() => pentest(true)).then(penlayers).then(pentouch).then(logic).then(() => nettest()).then(() => nettest('wifi', 'nettest_wifi.sb3')).catch(e => { console.error(e); process.exit(1); });

@@ -381,6 +381,8 @@ export const openHelp = () => {
         el('div', {}, 'With both screens on, the stage is 400 × 480. y from 0 to 240 is the top screen, y from 0 to -240 is the touch screen, which is only 320 wide (x from -160 to 160). Sprites can cross between screens.'),
         el('h3', {}, '3D'),
         el('div', {}, 'Give a sprite a 3D depth in the sprite panel or with the 3D blocks. Positive numbers pop out of the screen, negative numbers sink in. Turn on 3DS ▸ 3D preview and use red/cyan glasses to check it here, or look at the virtual 3DS from the side.'),
+        el('h3', {}, 'Pen layers'),
+        el('div', {}, 'The Pen has two layers. The normal one is behind every sprite, as in Scratch. The top pen layer sits among the sprites: "draw on [top] pen layer" makes this sprite\'s pen and stamp go on it, "move top pen layer to front / back" and "move top pen layer forward / backward" move it like a sprite (sprites count it as a layer too), and "erase [top] pen layer" clears just that layer. Erase all clears both. Clones draw on the same layer as the sprite they came from.'),
         el('h3', {}, 'Playing together'),
         el('div', {}, '"nearby" uses the 3DS\'s local wireless play (no router needed). "same Wi-Fi" finds games on the same network. "online" goes through an online server, so players can be anywhere. ' +
             'Rooms only see games with the same title. Use "set my shared [x] to ..." for things like positions: every player gets every other player\'s shared values about 20 times a second.'),

@@ -1,0 +1,10 @@
+[
+ {"js": "fetch('file:///{{ROOT}}/tests/pen_layers.sb3').then(r => r.arrayBuffer()).then(b => __pbvm.loadProject(b)).then(() => 'loaded', e => String(e))", "print": "load", "wait": 2500},
+ {"js": "__pbvm.setEditingTarget(__pbvm.runtime.targets.find(t => t.getName() === 'Painter').id); 'ok'", "wait": 1000},
+ {"js": "(n => { const e = [...document.querySelectorAll('.scratchCategoryMenuItem')].find(e => e.textContent.trim() === n); if (!e) return false; e.dispatchEvent(new MouseEvent('mouseup', {bubbles: true})); return true; })('Pen')", "print": "pen cat", "wait": 1500},
+ {"shot": "pre_pen_palette"}, {"shot": "pen_palette"},
+ {"click": "3DS", "sel": "span", "wait": 600},
+ {"click": "3DS controls and help", "sel": "div,li,span", "wait": 800},
+ {"js": "document.querySelector('.pb-modal').innerText.includes('Pen layers')", "print": "help has pen layers"},
+ {"shot": "pre_help"}, {"shot": "help"}
+]

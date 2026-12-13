@@ -124,6 +124,10 @@ const NATIVES = [
 	['pen_changePenShadeBy', 'C', ['SHADE']],
 	['pen_setPenHueToNumber', 'C', ['HUE']],
 	['pen_changePenHueBy', 'C', ['HUE']],
+	['pen_drawOnLayer', 'C', ['F:LAYER']],
+	['pen_clearLayer', 'C', ['F:LAYER']],
+	['pen_topLayerFrontBack', 'C', ['F:FRONT_BACK']],
+	['pen_topLayerForwardBackward', 'C', ['F:FORWARD_BACKWARD', 'NUM']],
 
 	['music_playDrumForBeats', 'C', ['DRUM', 'BEATS']],
 	['music_restForBeats', 'C', ['BEATS']],

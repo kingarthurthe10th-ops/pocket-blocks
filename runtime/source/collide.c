@@ -120,9 +120,11 @@ static uint32_t blend_over(uint32_t dst, uint32_t src, float alphaMul) {
 static uint32_t world_color_except(Target *self, double x, double y) {
 	uint32_t c = 0xFFFFFFFF;   // white
 	c = blend_over(c, target_color_at(g_stage, x, y), 1);
-	uint32_t pen = pen_pixel(x, y);
+	uint32_t pen = pen_pixel(0, x, y);
 	if (pen >> 24) c = blend_over(c, pen, 1);
-	for (int i = 0; i < g_ntargets; i++) {
+	for (int i = 0; i <= g_ntargets; i++) {
+		if (i == g_topPenAt) { uint32_t top = pen_pixel(1, x, y); if (top >> 24) c = blend_over(c, top, 1); }
+		if (i == g_ntargets) break;
 		Target *t = g_targets[i];
 		if (t == self || !t->visible || !t->alive) continue;
 		uint32_t p = target_color_at(t, x, y);

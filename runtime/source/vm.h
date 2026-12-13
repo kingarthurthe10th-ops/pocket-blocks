@@ -62,6 +62,7 @@ typedef struct Target {
 	uint8_t *edge;            // per script: last predicate state
 	// pen
 	bool penDown;
+	bool penTop;                 // draws and stamps on the top pen layer
 	double penH, penS, penV, penT, penSize, penShade;   // Scratch colour params 0..100, transparency, size
 	// speech bubble
 	Str *bubble; int bubbleKind;  // 0 none, 1 say, 2 think
@@ -156,6 +157,11 @@ void vm_stop_target_threads(Target *t, Thr *except);
 void vm_target_front(Target *t);
 void vm_target_back(Target *t);
 void vm_target_layer(Target *t, int delta);
+// The top pen layer counts as a layer among the sprites: it sits below g_targets[g_topPenAt] (-1 = not made yet).
+extern int g_topPenAt;
+void vm_toppen_make(void);                 // first use: at the front
+void vm_toppen_frontback(bool front);
+void vm_toppen_move(int delta);
 double vm_now(void);                                 // seconds since boot
 int vm_target_index(Target *t);
 Value *vm_var(Thr *th, uint16_t ref);

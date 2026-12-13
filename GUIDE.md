@@ -43,6 +43,15 @@ While you test in the editor, the PC keyboard stands in for the 3DS buttons; **3
 - **gyro spin speed** is in degrees per second. **pitch** is nodding forward and back, **yaw** is turning while flat on
   a table, and **roll** is rocking side to side.
 
+**Pen layers.** The Pen has two layers:
+- the **normal** pen layer is behind every sprite, as in Scratch;
+- the **top** pen layer sits among the sprites. **draw on [top] pen layer** makes this sprite's pen lines and stamps go
+  on it (**draw on [normal] pen layer** switches back). It starts at the front the first time it's used;
+- **move top pen layer to [front/back]** and **move top pen layer [forward/backward] (1) layers** move it like a
+  sprite, and sprites moving between layers count it as a layer too;
+- **erase [top] pen layer** clears only that layer; **erase all** clears both;
+- clones draw on the same layer as the sprite they were made from, and clicks pass through pen drawings.
+
 **Virtual 3DS.** **3DS ▸ Virtual 3DS** opens a 3D console beside the editor that plays the project as the 3DS
 would:
 - click its buttons, drag the circle pad, the C-stick and the 3D slider, and click or drag on the touch screen. The

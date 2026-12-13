@@ -15,8 +15,9 @@ void render_camera_frame(int screen, const uint16_t *rgb565, int w, int h);   //
 // pen (queued, drawn into the pen layers at the next frame)
 void pen_line(Target *t, double x0, double y0, double x1, double y1);
 void pen_stamp(Target *t);
-void pen_clear(void);
-uint32_t pen_pixel(double x, double y);   // RGBA of the pen layer at a stage point (last frame)
+void pen_clear(void);                     // erase all (both layers)
+void pen_clear_layers(int mask);          // 1 normal layer, 2 top layer
+uint32_t pen_pixel(int layer, double x, double y);   // RGBA of a pen layer (0 normal, 1 top) at a stage point (last frame)
 
 // collide.c
 typedef struct { float l, r, b, t; } Rect;   // stage units, y up

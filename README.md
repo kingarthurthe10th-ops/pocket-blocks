@@ -12,6 +12,8 @@ the 3DS runs the game.
   red/cyan glasses.
 - **3DS blocks:** buttons, the circle pad and the C-stick, touch, tilt, the gyro and the accelerometer, shake,
   the cameras, the microphone, save data, the battery, and the screen lights.
+- **Pen layers:** besides the normal pen layer behind the sprites, a top pen layer that draws and stamps over
+  sprites and moves front, back, forward or backward like a sprite.
 - **Virtual 3DS:** a 3D console beside the editor. Click its buttons, drag its sticks and touch screen, and tilt or
   turn it to test motion. Look at it from the side to see the 3D layers.
 - **Multiplayer:** nearby (3DS local wireless), same Wi-Fi, or online through a small relay server. Players

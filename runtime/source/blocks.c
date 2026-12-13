@@ -572,6 +572,14 @@ NAT(pen_clear) { pen_clear(); return NR_DONE; }
 NAT(pen_stamp) { if (!T->spr->isStage) pen_stamp(T); return NR_DONE; }
 NAT(pen_penDown) { if (!T->spr->isStage) { T->penDown = true; pen_line(T, T->x, T->y, T->x, T->y); } return NR_DONE; }
 NAT(pen_penUp) { T->penDown = false; return NR_DONE; }
+NAT(pen_drawOnLayer) { char b[16]; if (!T->spr->isStage) T->penTop = !strcmp(SB(0, b), "top"); return NR_DONE; }
+NAT(pen_clearLayer) { char b[16]; pen_clear_layers(!strcmp(SB(0, b), "top") ? 2 : 1); return NR_DONE; }
+NAT(pen_topLayerFrontBack) { char b[16]; vm_toppen_frontback(strcmp(SB(0, b), "back") != 0); return NR_DONE; }
+NAT(pen_topLayerForwardBackward) {
+	char b[16]; int n = (int)v_tonum(a[1]);
+	vm_toppen_move(!strcmp(SB(0, b), "backward") ? -n : n);
+	return NR_DONE;
+}
 NAT(pen_setPenColorToColor) {
 	int al; uint32_t rgb = to_rgb(a[0], &al);
 	double h, s, v; rgb_to_hsv(rgb, &h, &s, &v);

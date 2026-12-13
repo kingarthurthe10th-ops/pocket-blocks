@@ -3,6 +3,7 @@
 import N3DSBlocks from './n3ds-extension';
 import NetBlocks from './net-extension';
 import {installAnaglyph} from './anaglyph';
+import './pen-layers';
 import {pcState, readSettings, DUAL_W, DUAL_H} from './state';
 
 const ensureExtensions = vm => {

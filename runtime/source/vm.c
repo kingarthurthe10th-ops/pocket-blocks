@@ -103,12 +103,20 @@ static Target *target_new(Sprite *s) {
 	return t;
 }
 
-static void targets_insert(Target *t, int at) {
+int g_topPenAt = -1;
+static void targets_insert_raw(Target *t, int at) {
 	if (g_ntargets == g_targetsCap) { g_targetsCap = g_targetsCap ? g_targetsCap * 2 : 64; g_targets = realloc(g_targets, g_targetsCap * sizeof(Target *)); }
 	if (at < 0) at = 0;
 	if (at > g_ntargets) at = g_ntargets;
 	memmove(g_targets + at + 1, g_targets + at, (g_ntargets - at) * sizeof(Target *));
 	g_targets[at] = t; g_ntargets++;
+}
+// at = index in g_targets; a sprite put at the top pen layer's index goes just above it
+static void targets_insert(Target *t, int at) {
+	if (at < 0) at = 0;
+	if (at > g_ntargets) at = g_ntargets;
+	if (g_topPenAt >= 0 && at < g_topPenAt) g_topPenAt++;
+	targets_insert_raw(t, at);
 }
 int vm_target_index(Target *t) {
 	for (int i = 0; i < g_ntargets; i++) if (g_targets[i] == t) return i;
@@ -117,6 +125,7 @@ int vm_target_index(Target *t) {
 static void targets_remove(Target *t) {
 	int i = vm_target_index(t);
 	if (i < 0) return;
+	if (g_topPenAt >= 0 && i < g_topPenAt) g_topPenAt--;
 	memmove(g_targets + i, g_targets + i + 1, (g_ntargets - i - 1) * sizeof(Target *));
 	g_ntargets--;
 }
@@ -384,13 +393,35 @@ static void free_target(Target *t) {
 	free(t->netSeq); free(t->vars); free(t->lists); free(t->edge); free(t);
 }
 
-void vm_target_front(Target *t) { targets_remove(t); targets_insert(t, g_ntargets); g_redraw = true; }
-void vm_target_back(Target *t) { targets_remove(t); targets_insert(t, 0); g_redraw = true; }
-void vm_target_layer(Target *t, int delta) {
+// Layer positions count the top pen layer (once made) as one layer, as the editor does.
+static int layer_pos(Target *t) {
 	int i = vm_target_index(t);
-	if (i < 0) return;
+	return g_topPenAt >= 0 && i >= g_topPenAt ? i + 1 : i;
+}
+static void target_to_layer(Target *t, int q) {
+	if (vm_target_index(t) < 0) return;
 	targets_remove(t);
-	targets_insert(t, i + delta);
+	int n = g_ntargets + (g_topPenAt >= 0);
+	if (q < 0) q = 0;
+	if (q > n) q = n;
+	if (g_topPenAt < 0) targets_insert_raw(t, q);
+	else if (q <= g_topPenAt) { targets_insert_raw(t, q); g_topPenAt++; }
+	else targets_insert_raw(t, q - 1);
+	g_redraw = true;
+}
+void vm_target_front(Target *t) { target_to_layer(t, 1 << 30); }
+void vm_target_back(Target *t) { target_to_layer(t, 0); }
+void vm_target_layer(Target *t, int delta) {
+	int q = layer_pos(t);
+	if (q < 0) return;
+	target_to_layer(t, q + delta);
+}
+void vm_toppen_make(void) { if (g_topPenAt < 0) { g_topPenAt = g_ntargets; g_redraw = true; } }
+void vm_toppen_frontback(bool front) { vm_toppen_make(); g_topPenAt = front ? g_ntargets : 0; g_redraw = true; }
+void vm_toppen_move(int delta) {
+	vm_toppen_make();
+	int p = g_topPenAt + delta;
+	g_topPenAt = p < 0 ? 0 : p > g_ntargets ? g_ntargets : p;
 	g_redraw = true;
 }
 
