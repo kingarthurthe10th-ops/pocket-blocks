@@ -1,0 +1,10 @@
+[
+ {"js": "fetch('file:///{{ROOT}}/tests/basic.sb3').then(r => r.arrayBuffer()).then(b => __pbvm.loadProject(b)).then(() => 'loaded', e => String(e))", "print": "load", "wait": 3000},
+ {"js": "(() => { const s = [...document.querySelectorAll('span')].find(x => x.textContent === '3DS'); s.parentElement.click(); return 'menu'; })()", "print": "open 3DS menu", "wait": 500},
+ {"click": "Send to my 3DS…", "wait": 800},
+ {"js": "(() => { const i = document.querySelector('.pb-modal input[type=text]'); i.value = 'IP: 127.0.0.1:5000'; return document.querySelector('.pb-modal').innerText.slice(0, 300); })()", "print": "send dialog"},
+ {"shot": "40_send_dialog"},
+ {"click": "Send", "sel": ".pb-btn", "wait": 25000},
+ {"js": "(() => [...document.querySelectorAll('.pb-modal')].map(m => m.innerText.replace(/\\s+/g, ' ').slice(0, 400)))()", "print": "result"},
+ {"shot": "41_send_result"}
+]

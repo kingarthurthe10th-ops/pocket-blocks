@@ -1,0 +1,19 @@
+[
+ {"wait": 500, "shot": "01_editor"},
+ {"js": "({w: __pbvm.runtime.stageWidth, h: __pbvm.runtime.stageHeight, ext: [...__pbvm.extensionManager._loadedExtensions.keys()]})", "print": "stage"},
+ {"js": "[...document.querySelectorAll('.scratchCategoryMenuItemLabel, [class*=category-menu-item] *')].map(e => e.textContent).filter(Boolean).slice(0,30).join('|')", "print": "categories"},
+ {"click": "3DS", "sel": "span", "wait": 600, "shot": "02_menu"},
+ {"click": "3DS controls and help", "sel": "div,li,span", "wait": 600, "shot": "03_help"},
+ {"js": "document.querySelector('.pb-close') && document.querySelector('.pb-close').click()", "wait": 300},
+ {"js": "fetch('file:///{{ROOT}}/tests/basic.sb3').then(r => r.arrayBuffer()).then(b => __pbvm.loadProject(b)).then(() => 'loaded', e => String(e))", "print": "load", "wait": 3000},
+ {"js": "__pbvm.greenFlag(); 'go'", "wait": 2500, "shot": "04_running"},
+ {"js": "({w: __pbvm.runtime.stageWidth, h: __pbvm.runtime.stageHeight, targets: __pbvm.runtime.targets.map(t => t.getName() + '@' + Math.round(t.x) + ',' + Math.round(t.y))})", "print": "basic stage"},
+ {"js": "__pbvm.setEditingTarget(__pbvm.runtime.targets.find(t => t.getName() === 'Ball').id); 'ok'", "wait": 1000, "shot": "05_ball_selected"},
+ {"js": "(n => { const e = [...document.querySelectorAll('.scratchCategoryMenuItem')].find(e => e.textContent.trim() === n); if (!e) return false; e.dispatchEvent(new MouseEvent('mouseup', {bubbles: true})); return true; })('3DS')", "print": "3ds cat", "wait": 1200, "shot": "06_3ds_blocks"},
+ {"js": "(n => { const e = [...document.querySelectorAll('.scratchCategoryMenuItem')].find(e => e.textContent.trim() === n); if (!e) return false; e.dispatchEvent(new MouseEvent('mouseup', {bubbles: true})); return true; })('Network')", "print": "net cat", "wait": 1200, "shot": "07_net_blocks"},
+ {"js": "(n => { const e = [...document.querySelectorAll('.scratchCategoryMenuItem')].find(e => e.textContent.trim() === n); if (!e) return false; e.dispatchEvent(new MouseEvent('mouseup', {bubbles: true})); return true; })('My Blocks')", "wait": 300},
+ {"js": "__pbvm.runtime.targets.find(t => t.getName() === 'Ball').extensionStorage.n3ds = {depth: 30}; __pbvm.runtime.targets.find(t => t.getName() === 'Box').extensionStorage.n3ds = {depth: -30}; 1"},
+ {"click": "3DS", "sel": "span", "wait": 500},
+ {"clickHas": "3D preview", "sel": "div,li", "wait": 1500, "shot": "08_anaglyph"},
+ {"js": "__pbvm.saveProjectSb3().then(b => b.arrayBuffer()).then(sb3 => PocketBlocksHost.build({sb3, settings: {title: 'App Build Test'}, outDir: '{{ROOT}}/tests/out/appbuild', formats: ['3dsx','cia']})).then(r => r, e => 'ERR ' + e)", "print": "ipc build", "wait": 200}
+]

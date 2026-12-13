@@ -1,0 +1,26 @@
+# dependencies and build output
+node_modules/
+/app/editor/
+/gui/build/
+/gui/dist/
+/runtime/build/
+/runtime/pbplayer.3dsx
+/runtime/pbplayer.elf
+/runtime/pbplayer.smdh
+/release/
+
+# tools from other projects (see app/tools/README.md) and the built player
+/app/tools/*.exe
+/app/tools/pbplayer.elf
+
+# test output and local-only tests
+/tests/out/
+/tests/ui_steps_cube*.json
+/tests/ui_steps_send_raise.json
+/tests/ui_steps_send_real.json
+
+# the upstream TurboWarp history, kept locally
+/.upstream/
+
+*.log
+.DS_Store

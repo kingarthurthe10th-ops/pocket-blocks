@@ -1,0 +1,20 @@
+[
+ {"js": "fetch('file:///{{ROOT}}/tests/classic.sb3').then(r => r.arrayBuffer()).then(b => __pbvm.loadProject(b)).then(() => 'loaded', e => String(e))", "print": "load classic", "wait": 2500},
+ {"js": "(() => { const s = document.querySelector('[data-pb-game]').parentElement.getBoundingClientRect(); const c = __pbvm.renderer.canvas.getBoundingClientRect(); const m = __pocketblocks.mirrorCanvas; const r = m && m.getBoundingClientRect(); return {box: [s.width, s.height], game: [c.left - s.left, c.top - s.top, c.width, c.height], mirror: r && [r.left - s.left, r.top - s.top, r.width, r.height]}; })()", "print": "layout"},
+ {"js": "(() => { __pbvm.greenFlag(); return 'flag'; })()", "print": "green flag", "wait": 1500},
+ {"js": "(() => { const m = __pocketblocks.mirrorCanvas; const d = m.getContext('2d').getImageData(0, 0, m.width, m.height).data; let lit = 0; for (let i = 0; i < d.length; i += 4) if (d[i] + d[i+1] + d[i+2] > 30) lit++; return {size: [m.width, m.height], litPixels: lit, total: d.length / 4}; })()", "print": "mirror pixels"},
+ {"shot": "20_classic_two_screens"},
+ {"js": "(() => { const m = __pocketblocks.mirrorCanvas; const r = m.getBoundingClientRect(); const cx = r.left + (100 + 240) / 480 * r.width, cy = r.top + (180 - 50) / 360 * r.height; m.dispatchEvent(new MouseEvent('mousedown', {bubbles: true, cancelable: true, clientX: cx, clientY: cy, button: 0, buttons: 1})); const ms = __pbvm.runtime.ioDevices.mouse; const a = {x: ms.getScratchX(), y: ms.getScratchY(), down: ms.getIsDown()}; m.dispatchEvent(new MouseEvent('mousemove', {bubbles: true, clientX: cx + r.width / 4, clientY: cy, buttons: 1})); const b = {x: ms.getScratchX(), y: ms.getScratchY()}; m.dispatchEvent(new MouseEvent('mouseup', {bubbles: true, clientX: cx + r.width / 4, clientY: cy, button: 0})); return {down: a, moved: b, upDown: ms.getIsDown()}; })()", "print": "tap on touch screen copy (expect 100,50 then 220,50)"},
+ {"js": "(() => { const s = document.querySelector('[data-pb-game]'); const real = s.querySelector('[class*=\"monitor-wrapper\"]'); const copy = __pocketblocks.mirrorCanvas.nextSibling; return {real: real ? real.innerText.replace(/\\s+/g, ' ').slice(0, 120) : null, copy: copy.innerText.replace(/\\s+/g, ' ').slice(0, 120)}; })()", "print": "monitors"},
+ {"js": "(() => { __pbvm.stopAll(); __pocketblocks.anaglyph = true; __pocketblocks.changed('anaglyph'); return 'on'; })()", "print": "anaglyph", "wait": 800},
+ {"shot": "21_classic_anaglyph"},
+ {"js": "(() => { __pocketblocks.anaglyph = false; __pocketblocks.changed('anaglyph'); __pocketblocks.settings.classicMirror = false; __pocketblocks.changed('settings'); return 'mirror off'; })()", "print": "mirror off", "wait": 800},
+ {"shot": "22_classic_mirror_off"},
+ {"js": "(() => { __pocketblocks.settings.classicMirror = true; __pocketblocks.changed('settings'); const b = document.querySelectorAll('[class*=\"stage-button\"], [class*=\"stage-header\"] button, [class*=\"stage-header\"] [role=button]'); return b.length; })()", "print": "mirror on", "wait": 800},
+ {"js": "(() => { const imgs = [...document.querySelectorAll('[class*=\"stage-header\"] img')]; const small = imgs.find(i => /small/i.test(i.alt || i.src)); if (small) small.closest('[role=button],button,div').click(); return imgs.map(i => i.alt); })()", "print": "small stage", "wait": 1000},
+ {"shot": "23_classic_small"},
+ {"js": "(() => { const imgs = [...document.querySelectorAll('[class*=\"stage-header\"] img')]; const big = imgs.find(i => /large/i.test(i.alt || i.src)); if (big) big.closest('[role=button],button,div').click(); return !!big; })()", "print": "large stage", "wait": 1000},
+ {"js": "fetch('file:///{{ROOT}}/tests/basic.sb3').then(r => r.arrayBuffer()).then(b => __pbvm.loadProject(b)).then(() => 'loaded', e => String(e))", "print": "load two-screen project", "wait": 2500},
+ {"js": "({w: __pbvm.runtime.stageWidth, h: __pbvm.runtime.stageHeight, mirrorInPage: !!document.querySelector('[data-pb-game]') && !!__pocketblocks.mirrorCanvas && __pocketblocks.mirrorCanvas.isConnected})", "print": "two-screen"},
+ {"shot": "24_two_screen_unchanged"}
+]

@@ -1,0 +1,271 @@
+[
+{
+"js": "fetch('file:///{{ROOT}}/tests/v3ds.sb3').then(r => r.arrayBuffer()).then(b => __pbvm.loadProject(b)).then(() => 'loaded', e => String(e))",
+"print": "load",
+"wait": 2500
+},
+{
+"js": "(() => { const s = [...document.querySelectorAll('span')].find(x => x.textContent === '3DS'); s.parentElement.click(); return 'menu'; })()",
+"print": "open 3DS menu",
+"wait": 500
+},
+{
+"clickHas": "Virtual 3DS",
+"wait": 1500
+},
+{
+"js": "(() => { __pbvm.greenFlag(); return !!document.querySelector('.pb-v3ds'); })()",
+"print": "window open + flag",
+"wait": 1500
+},
+{
+"js": "(() => { const v = __pbvm.runtime.getTargetForStage().variables; const o = {}; for (const k in v) o[v[k].name] = v[k].value; return o; })()",
+"print": "flat: values",
+"shot": "v01_front"
+},
+{
+"js": "(() => { window.__pocketblocks.v3ds.press('A', true); window.__pocketblocks.v3ds.stick('cpad', 0, 150); window.__pocketblocks.v3ds.stick('cstick', -150, 0); return 1; })()",
+"wait": 700
+},
+{
+"js": "(() => { const v = __pbvm.runtime.getTargetForStage().variables; const o = {}; for (const k in v) o[v[k].name] = v[k].value; o.state = window.__pocketblocks.v3ds.state().posted; o.spaceDown = __pbvm.runtime.ioDevices.keyboard.getKeyIsDown('space'); return o; })()",
+"print": "A + pad up + cstick left",
+"shot": "v02_buttons"
+},
+{
+"js": "(() => { window.__pocketblocks.v3ds.press('A', false); window.__pocketblocks.v3ds.stick('cpad', null); window.__pocketblocks.v3ds.stick('cstick', null); return 1; })()",
+"wait": 400
+},
+{
+"js": "(() => { const v = __pbvm.runtime.getTargetForStage().variables; const o = {}; for (const k in v) o[v[k].name] = v[k].value; o.spaceDown = __pbvm.runtime.ioDevices.keyboard.getKeyIsDown('space'); return o; })()",
+"print": "released"
+},
+{
+"js": "(() => { window.__ptr = (type, p, button) => document.querySelector('.pb-v3ds canvas').dispatchEvent(new PointerEvent(type, {clientX: p.x, clientY: p.y, button: button || 0, buttons: 1, pointerId: 7, bubbles: true})); const p = window.__pocketblocks.v3ds.where('B'); window.__ptr('pointerdown', p); return p; })()",
+"print": "mouse down on the B button at",
+"wait": 400
+},
+{
+"js": "(() => { const v = __pbvm.runtime.getTargetForStage().variables; const o = {}; for (const k in v) o[v[k].name] = v[k].value; o.B = __pbvm.runtime.ext_n3ds._button('B'); return [o.B, window.__pocketblocks.v3ds.state().sim.bits]; })()",
+"print": "B held with the mouse (true, bits)",
+"shot": "v02b_mouse_B"
+},
+{
+"js": "(() => { window.__ptr('pointerup', window.__pocketblocks.v3ds.where('B')); return 1; })()",
+"wait": 300
+},
+{
+"js": "(() => { const p = window.__pocketblocks.v3ds.where('cpad'); window.__ptr('pointerdown', p); window.__ptr('pointermove', {x: p.x + 80, y: p.y}); return 1; })()",
+"wait": 400
+},
+{
+"js": "(() => { const v = __pbvm.runtime.getTargetForStage().variables; const o = {}; for (const k in v) o[v[k].name] = v[k].value; return [o.pad, window.__pocketblocks.v3ds.state().drag, window.__pocketblocks.v3ds.state().stick]; })()",
+"print": "circle pad dragged right with the mouse"
+},
+{
+"shot": "pre_v02c_mouse_pad",
+"wait": 300
+},
+{
+"shot": "v02c_mouse_pad"
+},
+{
+"js": "(() => { const p = window.__pocketblocks.v3ds.where('cpad'); window.__ptr('pointerup', p); return 1; })()",
+"wait": 300
+},
+{
+"js": "(() => { const p = window.__pocketblocks.v3ds.where('touch', 160, 150); window.__ptr('pointerdown', p); return 1; })()",
+"wait": 300
+},
+{
+"js": "(() => { const v = __pbvm.runtime.getTargetForStage().variables; const o = {}; for (const k in v) o[v[k].name] = v[k].value; return o.touch; })()",
+"print": "mouse on the touch screen at 160,150"
+},
+{
+"js": "(() => { window.__ptr('pointerup', window.__pocketblocks.v3ds.where('touch', 160, 150)); return 1; })()",
+"wait": 400
+},
+{
+"js": "(() => { const v = __pbvm.runtime.getTargetForStage().variables; const o = {}; for (const k in v) o[v[k].name] = v[k].value; return [o.touch, o.clicks]; })()",
+"print": "after mouse tap on TAP (clicks 2 if the earlier tap counted)"
+},
+{
+"js": "(() => { window.__pocketblocks.v3ds.tilt(30, 0); return 1; })()",
+"wait": 500
+},
+{
+"js": "(() => { const v = __pbvm.runtime.getTargetForStage().variables; const o = {}; for (const k in v) o[v[k].name] = v[k].value; return [o.tiltLR, o.tiltFB, o.accel]; })()",
+"print": "right side down 30",
+"shot": "v03_tilt_right"
+},
+{
+"js": "(() => { window.__pocketblocks.v3ds.tilt(0, 20); return 1; })()",
+"wait": 500
+},
+{
+"js": "(() => { const v = __pbvm.runtime.getTargetForStage().variables; const o = {}; for (const k in v) o[v[k].name] = v[k].value; return [o.tiltLR, o.tiltFB, o.accel]; })()",
+"print": "near edge down 20"
+},
+{
+"js": "(() => { window.__pocketblocks.v3ds.flat(); window.__pocketblocks.v3ds.spin('y', 90, 1500); return 1; })()",
+"wait": 700
+},
+{
+"js": "(() => { const v = __pbvm.runtime.getTargetForStage().variables; const o = {}; for (const k in v) o[v[k].name] = v[k].value; return [o.pitch, o.roll, o.yaw, o.accel]; })()",
+"print": "spinning flat 90 deg/s (yaw)",
+"wait": 1200
+},
+{
+"js": "(() => { window.__pocketblocks.v3ds.flat(); window.__pocketblocks.v3ds.spin('x', -60, 1500); return 1; })()",
+"wait": 700
+},
+{
+"js": "(() => { const v = __pbvm.runtime.getTargetForStage().variables; const o = {}; for (const k in v) o[v[k].name] = v[k].value; return [o.pitch, o.roll, o.yaw]; })()",
+"print": "pitch -60",
+"wait": 1200
+},
+{
+"js": "(() => { window.__pocketblocks.v3ds.flat(); window.__pocketblocks.v3ds.spin('z', 45, 1500); return 1; })()",
+"wait": 700
+},
+{
+"js": "(() => { const v = __pbvm.runtime.getTargetForStage().variables; const o = {}; for (const k in v) o[v[k].name] = v[k].value; return [o.pitch, o.roll, o.yaw]; })()",
+"print": "roll 45",
+"wait": 1200
+},
+{
+"js": "(() => { window.__pocketblocks.v3ds.flat(); window.__pocketblocks.v3ds.shake(); return 1; })()",
+"wait": 1200
+},
+{
+"js": "(() => { const v = __pbvm.runtime.getTargetForStage().variables; const o = {}; for (const k in v) o[v[k].name] = v[k].value; return o.shakes; })()",
+"print": "shakes"
+},
+{
+"js": "(() => { window.__pocketblocks.v3ds.touch(160, 150, true); return 1; })()",
+"wait": 400
+},
+{
+"js": "(() => { const v = __pbvm.runtime.getTargetForStage().variables; const o = {}; for (const k in v) o[v[k].name] = v[k].value; return [o.touch, __pbvm.runtime.ioDevices.mouse.getIsDown(), __pbvm.runtime.ioDevices.mouse.getScratchX(), __pbvm.runtime.ioDevices.mouse.getScratchY()]; })()",
+"print": "touching 160,150 (the TAP sprite)"
+},
+{
+"js": "(() => { window.__pocketblocks.v3ds.touch(160, 150, false); return 1; })()",
+"wait": 400
+},
+{
+"js": "(() => { const v = __pbvm.runtime.getTargetForStage().variables; const o = {}; for (const k in v) o[v[k].name] = v[k].value; return [o.touch, o.clicks]; })()",
+"print": "after tap (clicks should be 1)"
+},
+{
+"js": "(() => { window.__pocketblocks.v3ds.slider(1); return 1; })()",
+"wait": 800
+},
+{
+"js": "(() => { const v = __pbvm.runtime.getTargetForStage().variables; const o = {}; for (const k in v) o[v[k].name] = v[k].value; return [o.slider, window.__pocketblocks.v3ds.state().layers]; })()",
+"print": "slider full: layers"
+},
+{
+"shot": "pre_v04_3d_front",
+"wait": 300
+},
+{
+"shot": "v04_3d_front"
+},
+{
+"js": "(() => { window.__pocketblocks.v3ds.view(62, 70, 1300); return 1; })()",
+"wait": 500
+},
+{
+"shot": "pre_v05_3d_side",
+"wait": 300
+},
+{
+"shot": "v05_3d_side"
+},
+{
+"js": "(() => { window.__pocketblocks.v3ds.view(-55, 80, 1000); return 1; })()",
+"wait": 500
+},
+{
+"shot": "pre_v06_3d_side_low",
+"wait": 300
+},
+{
+"shot": "v06_3d_side_low"
+},
+{
+"js": "(() => { window.__pocketblocks.v3ds.view(150, 60, 2000); return 1; })()",
+"wait": 500
+},
+{
+"shot": "pre_v07_back",
+"wait": 300
+},
+{
+"shot": "v07_back"
+},
+{
+"js": "(() => { window.__pocketblocks.v3ds.view(0, 48, 1750); window.__pocketblocks.v3ds.tilt(25, -15); return 1; })()",
+"wait": 500
+},
+{
+"shot": "pre_v08_tilted",
+"wait": 300
+},
+{
+"shot": "v08_tilted"
+},
+{
+"js": "(() => { window.__pocketblocks.v3ds.flat(); window.__pocketblocks.v3ds.slider(0); return 1; })()",
+"wait": 600
+},
+{
+"js": "(() => window.__pocketblocks.v3ds.state().layers)()",
+"print": "slider off: layers"
+},
+{
+"js": "(() => { document.querySelector('.pb-v3ds-head button:last-child').click(); return [!!document.querySelector('.pb-v3ds'), window.__pocketblocks.sim.open]; })()",
+"print": "closed",
+"wait": 500
+},
+{
+"shot": "pre_v09_closed",
+"wait": 300
+},
+{
+"shot": "v09_closed"
+},
+{
+"js": "fetch('file:///{{ROOT}}/tests/classic.sb3').then(r => r.arrayBuffer()).then(b => __pbvm.loadProject(b)).then(() => 'loaded', e => String(e))",
+"print": "classic load",
+"wait": 2500
+},
+{
+"js": "(() => { const s = [...document.querySelectorAll('span')].find(x => x.textContent === '3DS'); s.parentElement.click(); return 'menu'; })()",
+"wait": 500
+},
+{
+"clickHas": "Virtual 3DS",
+"wait": 1200
+},
+{
+"js": "(() => { __pbvm.greenFlag(); window.__pocketblocks.v3ds.view(0, 40, 1500); return [__pbvm.runtime.stageWidth, __pbvm.runtime.stageHeight]; })()",
+"print": "classic stage",
+"wait": 1500
+},
+{
+"shot": "pre_v10_classic",
+"wait": 300
+},
+{
+"shot": "v10_classic"
+},
+{
+"js": "(() => { window.__pocketblocks.v3ds.touch(310, 230, true); return [__pbvm.runtime.ioDevices.mouse.getScratchX(), __pbvm.runtime.ioDevices.mouse.getScratchY()]; })()",
+"print": "classic touch 310,230 -> stage (225,-165)"
+},
+{
+"js": "(() => { window.__pocketblocks.v3ds.touch(310, 230, false); return 1; })()"
+}
+]

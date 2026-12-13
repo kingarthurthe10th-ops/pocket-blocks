@@ -1,0 +1,24 @@
+{
+  "name": "pocket-blocks",
+  "version": "1.0.0",
+  "description": "Make Scratch-style games for the Nintendo 3DS",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron ."
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "jpeg-js": "^0.4.4",
+    "jszip": "^3.10.2",
+    "mpg123-decoder": "^1.0.3",
+    "pngjs": "^7.0.0",
+    "qrcode": "^1.5.4",
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "jsqr": "^1.4.0",
+    "wawoff2": "^2.0.1"
+  }
+}

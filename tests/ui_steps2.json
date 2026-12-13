@@ -1,0 +1,81 @@
+[
+ {
+  "js": "fetch('file:///{{ROOT}}/tests/classic.sb3').then(r => r.arrayBuffer()).then(b => __pbvm.loadProject(b)).then(() => 'loaded', e => String(e))",
+  "print": "load classic",
+  "wait": 2500
+ },
+ {
+  "js": "({w: __pbvm.runtime.stageWidth, h: __pbvm.runtime.stageHeight, settings: __pocketblocks.settings})",
+  "print": "classic stage"
+ },
+ {
+  "shot": "11_classic"
+ },
+ {
+  "click": "3DS",
+  "sel": "span",
+  "wait": 500,
+  "shot": "12_menu_classic"
+ },
+ {
+  "clickHas": "Use both screens",
+  "sel": "div,li",
+  "wait": 1500
+ },
+ {
+  "js": "(() => { const b = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Use both screens'); if (b) b.click(); return !!b; })()",
+  "print": "confirm",
+  "wait": 1500
+ },
+ {
+  "js": "({w: __pbvm.runtime.stageWidth, h: __pbvm.runtime.stageHeight, sprites: __pbvm.runtime.targets.map(t => t.getName() + '@' + Math.round(t.x) + ',' + Math.round(t.y))})",
+  "print": "after both screens"
+ },
+ {
+  "js": "[...__pbvm.runtime._monitorState.valueSeq()].map(m => [m.get('id'), m.get('x'), m.get('y'), m.get('width'), m.get('visible')])",
+  "print": "monitors"
+ },
+ {
+  "shot": "13_both"
+ },
+ {
+  "click": "3DS",
+  "sel": "span",
+  "wait": 500
+ },
+ {
+  "clickHas": "3DS game settings",
+  "sel": "div,li",
+  "wait": 800
+ },
+ {
+  "js": "(() => { const i = document.querySelector('.pb-field input'); i.value = 'My Classic Test'; i.dispatchEvent(new Event('input', {bubbles: true})); return i.value; })()",
+  "print": "typed"
+ },
+ {
+  "shot": "14_settings"
+ },
+ {
+  "js": "(() => { const b = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Save'); if (b) b.click(); return !!b; })()",
+  "print": "saved",
+  "wait": 500
+ },
+ {
+  "js": "({settings: __pocketblocks.settings, comment: Object.values(__pbvm.runtime.getTargetForStage().comments).map(c => c.text.slice(0, 120))})",
+  "print": "after save"
+ },
+ {
+  "click": "3DS",
+  "sel": "span",
+  "wait": 400
+ },
+ {
+  "clickHas": "Use both screens",
+  "sel": "div,li",
+  "wait": 1200
+ },
+ {
+  "js": "({w: __pbvm.runtime.stageWidth, h: __pbvm.runtime.stageHeight, sprites: __pbvm.runtime.targets.map(t => t.getName() + '@' + Math.round(t.x) + ',' + Math.round(t.y))})",
+  "print": "after switching back"
+ }
+]

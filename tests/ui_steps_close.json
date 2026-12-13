@@ -1,0 +1,6 @@
+[
+ {"js": "(() => { __pbvm.runtime.getTargetForStage().variables['x'] = undefined; __pbvm.runtime.emitProjectChanged(); window.__marker = 1; return typeof window.onbeforeunload; })()", "print": "changed, beforeunload handler", "wait": 500},
+ {"js": "(() => { const e = new Event('beforeunload', {cancelable: true}); const r = window.onbeforeunload && window.onbeforeunload(e); return {wouldAsk: r !== undefined && r !== null || e.defaultPrevented}; })()", "print": "editor would block closing"},
+ {"js": "(() => { setTimeout(() => location.reload(), 50); return 'reloading'; })()", "print": "reload", "wait": 6000},
+ {"js": "({markerGone: window.__marker === undefined})", "print": "page left after the leave answer"}
+]
